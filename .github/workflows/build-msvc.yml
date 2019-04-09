@@ -223,8 +223,8 @@ jobs:
       - name: Build OCaml
         run: |
           eval $(tools/msvs-promote-path)
-          make -j${{ (matrix.cc == 'gcc' && '1') || '' }} world${{ (steps.config.outputs.ocamlopt == 'true' && '.opt') || '' }} || failed=$?
-          if ((failed)) ; then ${{ (matrix.cc != 'gcc' && format('make -j1 world{0}', ((steps.config.outputs.ocamlopt == 'true' && '.opt') || ''))) || ':' }}; exit $failed ; fi
+          make -j world${{ (steps.config.outputs.ocamlopt == 'true' && '.opt') || '' }} || failed=$?
+          if ((failed)) ; then make -j1 world${{ (steps.config.outputs.ocamlopt == 'true' && '.opt') || '' }}; exit $failed ; fi
           ${{ (matrix.cc != 'gcc' && steps.config.outputs.ocamlopt == 'true' && 'make flexlink.opt') || '' }}
           ${{ (steps.config.outputs.ocamlnat == 'true' && 'make ocamlnat') || '' }}
           runtime/ocamlrun ocamlc -config
