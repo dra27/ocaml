@@ -501,9 +501,9 @@ runtime/ocamlruns$(EXE):
 flexlink: flexdll/Makefile runtime/ocamlruns$(EXE)
 	cp runtime/ocamlruns$(EXE) boot/ocamlruns$(EXE)
 	$(MAKE) -C stdlib \
-	         COMPILER="../boot/ocamlc -use-prims ../runtime/primitives" \
-	         stdlib.cma std_exit.cmo \
-	cd stdlib && cp stdlib.cma std_exit.cmo *.cmi ../boot
+                CAMLC="$(FLEXLINK_STDLIB_CAMLC)" \
+                $(filter-out *.cmi,$(LIBFILES))
+	cd stdlib && cp $(LIBFILES) ../boot/
 	$(MAKE) -C flexdll MSVC_DETECT=0 OCAML_CONFIG_FILE=../Makefile.config \
 	  CHAINS=$(FLEXDLL_CHAIN) NATDYNLINK=false \
 	  OCAMLOPT="$(FLEXLINK_OCAMLOPT)" \
@@ -1421,6 +1421,7 @@ distclean: clean
 	$(MAKE) -C ocamltest distclean
 	rm -f testsuite/tools/toolchain.ml
 	rm -f boot/ocamlrun boot/ocamlrun.exe boot/camlheader \
+	      boot/ocamlruns boot/ocamlruns.exe \
 	      boot/*.cm* boot/libcamlrun.a boot/libcamlrun.lib boot/ocamlc.opt
 	rm -f Makefile.config Makefile.build_config
 	rm -f runtime/caml/m.h runtime/caml/s.h
