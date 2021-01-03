@@ -323,7 +323,6 @@ runtime/ocamlruns$(EXE):
 flexlink: flexdll/Makefile runtime/ocamlruns$(EXE)
 	cp runtime/ocamlruns$(EXE) boot/ocamlruns$(EXE)
 	$(MAKE) -C stdlib \
-                CAMLRUN='../boot/ocamlruns$(EXE)' \
                 CAMLC="$(FLEXLINK_STDLIB_CAMLC)" \
                 $(filter-out *.cmi,$(LIBFILES))
 	cd stdlib && cp $(LIBFILES) ../boot/
