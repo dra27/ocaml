@@ -17,6 +17,11 @@ OCaml 4.13 maintenance branch
 - #11764: Add prototypes to old-style C function definitions.
   (Antonin Décimo, review by Xavier Leroy)
 
+- #13492: Parse the CAML_LD_LIBRARY_PATH environment variable for the
+  shared_libs_path item in `ocamlrun -config` in addition to displaying the
+  entries found in ld.conf.
+  (David Allsopp, review by Stephen Dolan)
+
 ### Tools:
 
 - #11100: Fix ocamltest to make sure failed tests are not counted as
@@ -28,13 +33,6 @@ OCaml 4.13 maintenance branch
 - #10531: add naked_pointers to ocamlc -config exporting NAKED_POINTERS from
   Makefile.config.
   (Damien Doligez, review by Mark Shinwell and Gabriel Scherer)
-
-### Runtime system:
-
-- #13492: Parse the CAML_LD_LIBRARY_PATH environment variable for the
-  shared_libs_path item in `ocamlrun -config` in addition to displaying the
-  entries found in ld.conf.
-  (David Allsopp, review by Stephen Dolan)
 
 ### Internal/compiler-libs changes:
 
