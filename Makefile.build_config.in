@@ -42,6 +42,8 @@ OCAMLTEST_SYSTEM = @ocamltest_system@
 # How to invoke nm
 NM=@NM@
 
+NAKED_POINTERS=@naked_pointers@
+
 # The location of the FlexDLL sources to use (usually provided as the flexdll
 # Git submodule)
 FLEXDLL_SOURCES=@flexdir@
