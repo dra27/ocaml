@@ -92,7 +92,7 @@ let classify_executable file =
     In_channel.with_open_bin file (fun ic ->
       let start = really_input_string ic 2 in
       let is_RNTM = function
-      | Bytesections.{name = Name.DLLS; _} -> true
+      | Bytesections.{name = Name.RNTM; _} -> true
       | _ -> false
       in
       let is_DLLS = function
@@ -124,13 +124,7 @@ let classify_executable file =
                   runtime}
       else if List.exists is_RNTM sections then
         let rntm =
-          try Bytesections.read_section_string toc ic Bytesections.Name.RNTM
-          with Not_found ->
-            if Sys.win32 then
-              "ocamlrun\000"
-            else
-              Filename.concat (Filename.dirname file) "ocamlrun\000"
-        in
+          Bytesections.read_section_string toc ic Bytesections.Name.RNTM in
         let len = String.length rntm in
         if len = 0 || rntm.[len - 1] <> '\000' then
           Harness.fail_because "%s contains corrupt RNTM: %S" file rntm;
