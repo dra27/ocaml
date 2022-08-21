@@ -1,6 +1,12 @@
 OCaml 5.1.2
 -----------
 
+### Internal/compiler-libs changes:
+
+- #12896: Simplify the compilation of custom bytecode runtimes by explicitly
+  compiling the primitives file before calling the linker.
+  (David Allsopp, review by Vincent Laviron)
+
 ### Manual and documentation:
 
 - #12840: manual: update runtime tracing chapter for custom events (ex #12335)
