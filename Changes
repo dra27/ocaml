@@ -1,6 +1,11 @@
 OCaml 4.14 maintenance version
 -------------------------------
 
+### Build system:
+
+- #11675: Stop installing ocamloptp when the native compiler is not built.
+  (Sébastien Hinderer, review by David Allsopp and Florian Angeletti)
+
 ### Bug fixes:
 
 - #14911, #14934, #15458: Fix linking in C++ mode on Cygwin.
