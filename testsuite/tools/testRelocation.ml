@@ -240,12 +240,7 @@ let libdir_rules config file =
            the wrong name *)
       else if String.starts_with ~prefix:"target_camlheader" basename
               || basename = "camlheader" then
-        let stdlib =
-          if config.shebangscripts then
-            basename <> "camlheader_ur"
-          else
-            not Sys.win32
-        in
+        let stdlib = (basename = "camlheader") in
         (not_optionally stdlib, false, false, false)
       else if ext = ".cmxs" then
         (* All the .cmxs files built by the distribution at present include C
