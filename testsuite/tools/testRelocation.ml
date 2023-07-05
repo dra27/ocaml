@@ -239,13 +239,8 @@ let libdir_rules config file =
         (* Prior to #8537 in 4.09.0, the additional headers were installed with
            the wrong name *)
       else if String.starts_with ~prefix:"target_camlheader" basename
-              || String.starts_with ~prefix:"camlheader" basename then
-        let stdlib =
-          if config.shebangscripts then
-            basename <> "camlheader_ur"
-          else
-            not Sys.win32
-        in
+              || basename = "camlheader" then
+        let stdlib = not Sys.win32 in
         (not_optionally stdlib, false, false, false)
       else if ext = ".cmxs" then
         (* All the .cmxs files built by the distribution at present include C
