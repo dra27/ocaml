@@ -233,12 +233,7 @@ let libdir_rules config file =
         let has_ocaml_debug_info = (basename <> "odoc_info.cma") in
         (not_optionally stdlib, has_ocaml_debug_info, false, false)
       else if String.starts_with ~prefix:"camlheader" basename then
-        let stdlib =
-          if config.shebangscripts then
-            basename <> "camlheader_ur"
-          else
-            not Sys.win32
-        in
+        let stdlib = (basename = "camlheader") in
         (not_optionally stdlib, false, false, false)
       else if ext = ".cmxs" then
         (* All the .cmxs files built by the distribution at present include C
