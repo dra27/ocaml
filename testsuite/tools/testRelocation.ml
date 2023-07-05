@@ -212,12 +212,7 @@ let libdir_rules config file =
                              "ocamlcommon.cma"] in
         ((stdlib_from_flexdll || stdlib_from_config), true, false, false)
       else if String.starts_with ~prefix:"camlheader" basename then
-        let stdlib =
-          if config.shebangscripts then
-            basename <> "camlheader_ur"
-          else
-            not Sys.win32
-        in
+        let stdlib = (basename = "camlheader") in
         let has_c_debug_info =
           (* The mingw-w64 port doesn't strip stdlib/header.o *)
           String.starts_with ~prefix:"mingw" Config.system in
