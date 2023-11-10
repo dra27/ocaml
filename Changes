@@ -8,6 +8,10 @@ OCaml 4.14 maintenance version
 
 ### Bug fixes:
 
+- #12726: fix segmentation fault under Windows when executing a bytecode file if
+  the runtime (`ocamlrun.exe`) cannot be found.
+  (Vadim Zborovskii, Nicolás Ojeda Bär, report by Vadim Zborovskii, review by
+  David Allsopp)
 
 OCaml 4.14.5 (6 November 2026)
 -------------------------------
