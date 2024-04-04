@@ -185,42 +185,8 @@ let libdir_rules config file =
         (* config.cmx contains Config.standard_library for inlining *)
         (true, false, false, false)
       else if List.mem ext [".cma"; ".cmo"; ".cmt"; ".cmti"] then
-        let stdlib_from_flexdll = (* via FlexDLL bootstrap *)
-          (* Prior to #13070 in 5.3.0, the compiler still added +flexdll to the
-             search path even when -nostdlib was specified. That means that
-             when FlexDLL is bootstrapped, everything compiled with the root
-             ocamlc or with ocamlopt will contain the standard library
-             directory. It's slightly complex for the profiling object and
-             compiler-libs - the .cmti files are always compiled with
-             boot/ocamlc, but if the native compiler is available, then most
-             modules are recompiled using ocamlopt, and this will cause the .cmt
-             from boot/ocamlc to be replaced. Although it is nearly the case
-             that a .cmt with no .cmx will have been compiled by ocamlc-only,
-             the backend-agnostic toplevel modules use the .cmt from the
-             bytecode version. *)
-          if Config.flexdll_dirs <> [] then
-            if Filename.basename (Filename.dirname file) = "compiler-libs"
-               || Filename.chop_extension basename = "profiling" then
-              let ocamlc_only =
-                ["config_boot.cmt";
-                 "config_main.cmt";
-                 "expunge.cmt";
-                 "topeval.cmt";
-                 "topmain.cmt";
-                 "trace.cmt"]
-              in
-              ext = ".cmt"
-              && config.has_ocamlopt
-              && not (List.mem basename ocamlc_only)
-            else
-              (config.has_ocamlopt || basename <> "topdirs.cmt")
-              && basename <> "topdirs.cmti"
-              && (ext = ".cmt" || ext = ".cmti")
-          else
-            false in
-        let stdlib_from_config = (* via Config.standard_library *)
+        let stdlib = (* via Config.standard_library *)
           List.mem basename ["config.cmt"; "dynlink.cma"; "ocamlcommon.cma"] in
-        let stdlib = stdlib_from_flexdll || stdlib_from_config in
         (* ocamldoc's artefacts are not compiled with -g until #11147 in 5.0 *)
         let has_ocaml_debug_info = (basename <> "odoc_info.cma") in
         (stdlib, has_ocaml_debug_info, false, false)
