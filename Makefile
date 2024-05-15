@@ -362,9 +362,10 @@ flexlink.opt$(EXE):
 	  OCAMLOPT="$(FLEXLINK_OCAMLOPT) -nostdlib -I ../stdlib" flexlink.exe
 	mv $(FLEXDLL_SOURCES)/flexlink.exe $@
 
-partialclean::
-	rm -f flexlink.opt$(EXE)
 endif # ifeq "$(BOOTSTRAPPING_FLEXDLL)" "false"
+
+partialclean::
+	rm -f flexlink.opt flexlink.opt.exe
 
 INSTALL_COMPLIBDIR = $(DESTDIR)$(COMPLIBDIR)
 INSTALL_FLEXDLLDIR = $(INSTALL_LIBDIR)/flexdll
