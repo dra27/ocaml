@@ -65,10 +65,11 @@ let bindir_rules config file =
         (* The runtime binaries all contain OCAML_STDLIB_DIR and everything
            except flexlink and ocamllex link with the Config module, either
            directly or via ocamlcommon *)
-        not (List.mem basename ["flexlink.byte"; "flexlink.opt"; "flexlink";
-                                "ocamllex.byte"; "ocamllex.opt"; "ocamllex";
-                                "ocamlyacc";
-                                "ocaml-instr-graph"; "ocaml-instr-report"])
+        config.has_relative_libdir = None
+        && not (List.mem basename ["flexlink.byte"; "flexlink.opt"; "flexlink";
+                                   "ocamllex.byte"; "ocamllex.opt"; "ocamllex";
+                                   "ocamlyacc";
+                                   "ocaml-instr-graph"; "ocaml-instr-report"])
       in
       let linker_embeds_stdlib_location =
         (* If the launcher doesn't search for ocamlrun, then either the #! stub
@@ -183,9 +184,20 @@ let libdir_rules config file =
       if basename = "Makefile.config" then
         (* Embeds the Standard Library location *)
         (Some false, false, false, false)
+      (* Unknown bug in 4.x flambda - the inlining information for MSVC and
+         mingw-w64 appears to be corrupt. *)
+      else if (not Config.flambda || not Sys.win32)
+              && (basename = "config.cmx"
+                  || basename = "dynlink_compilerlibs.cmx") then
+        (* config.cmx contains Config.standard_library for inlining *)
+        let stdlib =
+          config.has_relative_libdir = None && not Config.flambda in
+        (not_optionally stdlib, false, false, false)
       else if List.mem ext [".cma"; ".cmo"; ".cmt"; ".cmti"] then
         let stdlib = (* via Config.standard_library *)
-          List.mem basename ["config.cmt"; "dynlink.cma"; "ocamlcommon.cma"] in
+          config.has_relative_libdir = None
+          && List.mem basename ["config.cmt"; "dynlink.cma"; "ocamlcommon.cma"]
+        in
         (* ocamldoc's artefacts are not compiled with -g until #11147 in 5.0. *)
         let has_ocaml_debug_info = basename <> "odoc_info.cma" in
         (not_optionally stdlib, has_ocaml_debug_info, false, false)
@@ -193,7 +205,9 @@ let libdir_rules config file =
            the wrong name *)
       else if String.starts_with ~prefix:"target_camlheader" basename
               || basename = "camlheader" then
-        let stdlib = (basename = "camlheader") in
+        let stdlib =
+          (basename = "camlheader") && (config.has_relative_libdir = None)
+        in
         (not_optionally stdlib, false, false, false)
       else if ext = ".cmxs" then
         (* All the .cmxs files built by the distribution at present include C
@@ -242,11 +256,17 @@ let libdir_rules config file =
           let c_debug =
             Toolchain.c_compiler_always_embeds_build_path
             || is_camlrun && compiled_with_debug && not is_ocaml
+          (* Config.standard_library is in ocamlcommon and the bytecode runtime
+             embeds the Standard Library location *)
+          let stdlib =
+            config.has_relative_libdir = None
+            && (Filename.remove_extension basename = "dynlink"
+                || Filename.remove_extension basename = "ocamlcommon")
           in
           let is_ocaml =
             compiled_with_debug && is_ocaml
           in
-          (None, false, c_debug, is_ocaml)
+          (not_optionally stdlib, false, c_debug, is_ocaml)
         else
           (* DLLs are either the shared versions of the runtime libraries or
              C stubs. The runtime libraries are compiled with -g, but prior to
@@ -268,6 +288,7 @@ let libdir_rules config file =
         (* The .cmxs files are all built without -g prior to #9804 in
            OCaml 4.12.0 *)
         contains_assembled_objects
+        && config.has_relative_libdir = None
         && not Harness.is_macos && Config.ccomp_type <> "msvc"
         && Toolchain.assembler_embeds_build_path
       else if ext = Config.ext_dll
@@ -287,6 +308,13 @@ let libdir_rules config file =
           LocationMap.singleton Prefix optionally
       | None ->
           LocationMap.empty
+    in
+    let prefix =
+      if config.has_relative_libdir <> None
+         && basename = "Makefile.config" then
+        LocationMap.add Relative false prefix
+      else
+        prefix
     in
     if contains_build_path then
       LocationMap.add Build false prefix
