@@ -90,7 +90,7 @@ jobs:
 
     strategy:
       matrix: ${{ fromJSON(needs.config.outputs.matrix) }}
-      fail-fast: ${{ needs.config.outputs.full-matrix != 'true' }}
+      fail-fast: false
 
     steps:
       - name: Set git to use Unix line-endings for the testsuite
