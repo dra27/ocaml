@@ -105,7 +105,7 @@ jobs:
               sass
           - id: debug
             name: extra (debug)
-      fail-fast: ${{ needs.config.outputs.full-matrix != 'true' }}
+      fail-fast: false
     steps:
       - name: Download Artifact
         uses: actions/download-artifact@v8
@@ -215,7 +215,7 @@ jobs:
     strategy:
       matrix:
         include: ${{ fromJSON(needs.config.outputs.jobs) }}
-      fail-fast: ${{ needs.config.outputs.full-matrix != 'true' }}
+      fail-fast: false
     steps:
       - name: Linux Dependencies
         if: startsWith(matrix.os, 'ubuntu-')
