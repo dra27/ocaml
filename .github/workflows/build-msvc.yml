@@ -57,7 +57,7 @@ jobs:
                 // # Test Cygwin as well
                 compilers.push('gcc');
                 // # Test bytecode-only Cygwin
-                include.push({prefix: '$PROGRAMFILES/Бактріан🐫', cc: 'gcc', arch: 'x86_64', config_arg: '--disable-native-toplevel --disable-native-compiler'});
+                include.push({prefix: '$PROGRAMFILES/Бактріан🐫', cc: 'gcc', arch: 'x86_64', config_arg: '--disable-native-toplevel --disable-native-compiler --with-target-sh=sh'});
               }
             }
             core.setOutput('full-matrix', full_matrix);
