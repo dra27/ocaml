@@ -62,7 +62,7 @@ jobs:
               }
             }
             core.setOutput('full-matrix', full_matrix);
-            return {prefix: ['$PROGRAMFILES/Бактріан🐫'], config_arg: [''], arch: ['x86_64'], cc: compilers, include: include};
+            return {prefix: ['$PROGRAMFILES\\\\Бактріан🐫'], config_arg: [''], arch: ['x86_64'], cc: compilers, include: include};
       - name: Determine if the testsuite should be skipped
         id: skip
         uses: actions/github-script@v9
