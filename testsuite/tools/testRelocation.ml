@@ -213,13 +213,6 @@ let libdir_rules config file =
           basename <> "odoc_info.cma" && basename <> "dynlink.cma"
         in
         (not_optionally stdlib, has_ocaml_debug_info, false, false)
-      else if String.starts_with ~prefix:"camlheader" basename then
-        (* When the compiler is configured with a relative libdir,
-           runtime-launch-info just contains ".", rather than the prefix *)
-        let stdlib =
-          (basename = "camlheader") && (config.has_relative_libdir = None)
-        in
-        (not_optionally stdlib, false, false, false)
       else if ext = ".cmxs" then
         (* All the .cmxs files built by the distribution at present include C
            objects and obviously contain assembled objects. With flambda
@@ -264,11 +257,6 @@ let libdir_rules config file =
           (* Any archive produced by ocamlopt will have a .cmxa file with it *)
           let is_ocaml =
             Sys.file_exists (Filename.remove_extension file ^ ".cmxa") in
-          (* Prior to #9804 (OCaml 4.12.0), only the runtime objects were
-             compiled with debug information *)
-          let c_debug =
-            Toolchain.c_compiler_always_embeds_build_path
-            || is_camlrun && compiled_with_debug && not is_ocaml
           (* Config.standard_library is in ocamlcommon and the bytecode runtime
              embeds the Standard Library location *)
           let stdlib =
@@ -276,10 +264,14 @@ let libdir_rules config file =
             && (Filename.remove_extension basename = "dynlink"
                 || Filename.remove_extension basename = "ocamlcommon")
           in
-          let is_ocaml =
-            compiled_with_debug && is_ocaml
+          (* Prior to #9804 (OCaml 4.12.0), only the runtime objects were
+             compiled with debug information *)
+          let c_debug =
+            Toolchain.c_compiler_always_embeds_build_path
+            || is_camlrun && compiled_with_debug && not is_ocaml
           in
-          (not_optionally stdlib, false, c_debug, is_ocaml)
+          (not_optionally stdlib, false, c_debug,
+           compiled_with_debug && is_ocaml)
         else
           (* DLLs are either the shared versions of the runtime libraries or
              C stubs. The runtime libraries are compiled with -g, but prior to
