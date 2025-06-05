@@ -238,8 +238,6 @@ let libdir_rules config file =
           (* Any archive produced by ocamlopt will have a .cmxa file with it *)
           let is_ocaml =
             Sys.file_exists (Filename.remove_extension file ^ ".cmxa") in
-          let c_debug =
-            compiled_with_debug && not is_ocaml
           (* Config.standard_library is in ocamlcommon and the bytecode runtime
              embeds the Standard Library location *)
           let stdlib =
@@ -247,10 +245,9 @@ let libdir_rules config file =
             && (Filename.remove_extension basename = "dynlink"
                 || Filename.remove_extension basename = "ocamlcommon")
           in
-          let is_ocaml =
-            compiled_with_debug && is_ocaml
-          in
-          (not_optionally stdlib, false, c_debug, is_ocaml)
+          let c_debug = compiled_with_debug && not is_ocaml in
+          (not_optionally stdlib, false, c_debug,
+           compiled_with_debug && is_ocaml)
         else
           (* DLLs are either the shared versions of the runtime libraries or
              C stubs. All of these are compiled with -g *)
