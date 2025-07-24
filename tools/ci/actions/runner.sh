@@ -349,7 +349,8 @@ CreateSwitch () {
   # target creates _opam then the switch creation will fail.
   $MAKE INSTALL_MODE=opam OPAM_PACKAGE_NAME=ocaml-variants install
   # These commands intentionally run using opam's "default" CLI
-  ./opam switch create ~/local --empty
+  ./opam switch create ~/local --empty --repositories=default,\
+archive=git+https://github.com/ocaml/opam-repository-archive.git
   #./opam switch --switch ~/local set-invariant --no-action ocaml-option-flambda
   ./opam pin add --switch ~/local --no-action --kind=path ocaml-variants .
   ./opam install --switch ~/local --yes --assume-built ocaml-variants
