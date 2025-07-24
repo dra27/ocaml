@@ -226,9 +226,8 @@ jobs:
           make tests
 
       - name: Install the compiler
-        if: matrix.opam != 'true'
         run: make install
-        if: needs.config.outputs.full-matrix == 'true'
+        if: needs.config.outputs.full-matrix == 'true' && matrix.opam != 'true'
 
       - name: Create opam switch
         if: matrix.opam == 'true'
@@ -241,8 +240,6 @@ jobs:
           opam switch create '${{ env.OPAMSWITCH }}' --empty
           opam pin add --no-action --kind=path ocaml-variants .
           opam pin add --no-action flexdll flexdll
-          opam pin add --no-action winpthreads winpthreads
-          opam install --yes flexdll winpthreads
           opam install --yes --assume-built ocaml-variants
           opam exec -- ocamlc -v
 
