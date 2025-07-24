@@ -16,7 +16,8 @@
 
 set -xe
 
-PREFIX=~/local
+# The prefix is designed to be usable as an opam local switch
+PREFIX=~/local/_opam
 
 MAKE="make $MAKE_ARG"
 SHELL=dash
@@ -54,6 +55,7 @@ EOF
   # overridden by the workflows.
   tools/ci/run-configure.sh \
     --prefix="$PREFIX" \
+    --docdir="$PREFIX/doc/ocaml" \
     --enable-flambda-invariants \
     --enable-ocamltest \
     --disable-dependency-generation \
@@ -128,7 +130,26 @@ API_Docs () {
 }
 
 Install () {
-  $MAKE install
+  $MAKE INSTALL_MODE=list install | grep '^->' | sort | uniq -d > duplicates
+  if [ -s duplicates ]; then
+    echo "The installation duplicates targets:"
+    cat duplicates
+    exit 1
+  fi
+  rm duplicates
+  $MAKE DESTDIR="$PWD/install" install
+  find $PWD/install -name _opam -type d
+  $MAKE INSTALL_MODE=clone install
+  ret="$PWD"
+  script="$PWD/ocaml-compiler-clone.sh"
+  cd "$(find $PWD/install -name _opam -type d)"
+  mkdir -p "share/ocaml"
+  cp "$ret/config.status" "$ret/config.cache" "share/ocaml"
+  cp "$ret/ocaml-compiler-clone.sh" "share/ocaml/clone"
+  sh $script ~/local/_opam
+  cd "$ret"
+  rm -rf install
+  rm ocaml-compiler-clone.sh
 }
 
 target_libdir_is_relative='^ *TARGET_LIBDIR_IS_RELATIVE *= *false'
@@ -308,6 +329,24 @@ BasicCompiler () {
   ReportBuildStatus 0
 }
 
+CreateSwitch () {
+  # This can be switched to use the Ubuntu package when Ubuntu 26.04 is deployed
+  # (opam 2.1.5 in Ubuntu 24.04 is too old)
+  curl -Lo opam \
+ 'https://github.com/ocaml/opam/releases/download/2.4.1/opam-2.4.1-x86_64-linux'
+  chmod +x opam
+  ./opam init --cli=2.4 --bare --disable-sandboxing --yes --auto-setup
+  # This is intentionally done before the switch is created - if the install
+  # target creates _opam then the switch creation will fail.
+  $MAKE INSTALL_MODE=opam OPAM_PACKAGE_NAME=ocaml-variants install
+  # These commands intentionally run using opam's "default" CLI
+  ./opam switch create ~/local --empty
+  ./opam switch --switch ~/local set-invariant --no-action ocaml-option-flambda
+  ./opam pin add --switch ~/local --no-action --kind=path ocaml-variants .
+  ./opam install --switch ~/local --yes --assume-built ocaml-variants
+  ./opam exec --switch ~/local -- ocamlopt -v
+}
+
 case $1 in
 configure) Configure;;
 build) Build;;
@@ -321,6 +360,7 @@ re-test-in-prefix) Re-Test-In-Prefix;;
 manual) BuildManual;;
 other-checks) Checks;;
 basic-compiler) BasicCompiler;;
+opam) CreateSwitch;;
 *) echo "Unknown CI instruction: $1"
    exit 1;;
 esac
