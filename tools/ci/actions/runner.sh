@@ -350,7 +350,7 @@ CreateSwitch () {
   $MAKE INSTALL_MODE=opam OPAM_PACKAGE_NAME=ocaml-variants install
   # These commands intentionally run using opam's "default" CLI
   ./opam switch create ~/local --empty
-  ./opam switch --switch ~/local set-invariant --no-action ocaml-option-flambda
+  #./opam switch --switch ~/local set-invariant --no-action ocaml-option-flambda
   ./opam pin add --switch ~/local --no-action --kind=path ocaml-variants .
   ./opam install --switch ~/local --yes --assume-built ocaml-variants
   ./opam exec --switch ~/local -- ocamlopt -v
