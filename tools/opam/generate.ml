@@ -62,6 +62,17 @@ module Out_channel = struct
     with_open Stdlib.open_out s f
 end
 
+module String = struct
+  include String
+
+  let for_all f t =
+    let len = String.length t in
+    let rec loop i =
+      i = len || (f t.[i] && loop (i + 1))
+    in
+    loop 0
+end
+
 let write_install_lines oc file =
   In_channel.with_open_text file @@
     In_channel.fold_lines (fun _ -> output_endline oc "  %s") ()
@@ -98,7 +109,7 @@ let generate_install file =
    after processing. *)
 let process_clone oc process =
   let process_file file =
-    if String.starts_with ~prefix:"clone-" file then begin
+    if String.length file >= 6 && String.sub file 0 6 = "clone-" then begin
       let dir =
         String.map (function '@' -> '/' | c -> c)
                    (String.sub file 6 (String.length file - 6))
