@@ -18,6 +18,9 @@ branches:
     - /5\.*/
     - trunk
 
+# Do not build feature branch with open Pull Requests
+skip_branch_with_pr: true
+
 # Compile the 64 bits version
 platform:
   - x64
@@ -50,8 +53,8 @@ environment:
       SDK: |-
         "C:\Program Files\Microsoft SDKs\Windows\v7.1\Bin\SetEnv.cmd" /x86
 
-matrix:
-  fast_finish: true
+#matrix:
+#  fast_finish: true
 
 cache:
   - C:\cygwin64\var\cache\setup
