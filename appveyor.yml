@@ -12,6 +12,12 @@
 #*                                                                        *
 #**************************************************************************
 
+branches:
+  only:
+    - /^4\.*/
+    - /^5\.*/
+    - trunk
+
 # Compile the 64 bits version
 platform:
   - x64
@@ -59,3 +65,6 @@ build_script:
 
 test_script:
   - call "%APPVEYOR_BUILD_FOLDER%\tools\ci\appveyor\appveyor_build.cmd" test
+
+# Do not build feature branch with open Pull Requests
+skip_branch_with_pr: true
