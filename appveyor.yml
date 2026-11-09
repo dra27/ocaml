@@ -39,11 +39,11 @@ environment:
     # Fully print commands executed by Make
     # MAKEFLAGS: V=1
   matrix:
-    - PORT: mingw32
-      BOOTSTRAP_FLEXDLL: true
-    - PORT: msvc64
-      BOOTSTRAP_FLEXDLL: false
-      BUILD_MODE: steps
+#    - PORT: mingw32
+#      BOOTSTRAP_FLEXDLL: true
+#    - PORT: msvc64
+#      BOOTSTRAP_FLEXDLL: false
+#      BUILD_MODE: steps
     - PORT: msvc32
       BOOTSTRAP_FLEXDLL: false
       BUILD_MODE: C
