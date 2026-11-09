@@ -43,7 +43,10 @@ EOF
   # overridden by the workflows.
   tools/ci/run-configure.sh \
     --prefix="$PREFIX" \
-    $CONFIG_ARG
+    --enable-flambda-invariants \
+    --enable-ocamltest \
+    --disable-dependency-generation \
+    -C $CONFIG_ARG
 }
 
 Build () {
@@ -112,7 +115,8 @@ Install () {
 }
 
 Checks () {
-  if fgrep 'SUPPORTS_SHARED_LIBRARIES=true' Makefile.config &>/dev/null ; then
+  if fgrep 'SUPPORTS_SHARED_LIBRARIES=true' Makefile.config &>/dev/null \
+     && grep -Fx 'FLEXDLL_CHAIN=' Makefile.config &>/dev/null; then
     echo Check the code examples in the manual
     $MAKE manual-pregen
   fi
@@ -120,7 +124,7 @@ Checks () {
   # we would need to redo (small parts of) world.opt afterwards to
   # use the compiler again
   $MAKE check_all_arches
-  # Ensure that .gitignore is up-to-date - this will fail if any untreacked or
+  # Ensure that .gitignore is up-to-date - this will fail if any untracked or
   # altered files exist.
   test -z "$(git status --porcelain)"
   # check that the 'clean' target also works
@@ -129,7 +133,9 @@ Checks () {
   $MAKE -C manual distclean
   # check that the `distclean` target definitely cleans the tree
   $MAKE distclean
-  # Check the working tree is clean
+  # Check the working tree is clean - config.cache is intentionally not deleted
+  # by any of the clean targets
+  rm config.cache
   test -z "$(git status --porcelain)"
   # Check that there are no ignored files
   test -z "$(git ls-files --others -i --exclude-standard)"
