@@ -68,7 +68,7 @@ EOF
   # overridden by the workflows.
   call-configure --prefix="$PREFIX" \
                  --enable-flambda-invariants \
-                 $CONFIG_ARG
+                 -C $CONFIG_ARG
 }
 
 Build () {
@@ -143,7 +143,8 @@ Install () {
 }
 
 Checks () {
-  if fgrep 'SUPPORTS_SHARED_LIBRARIES=true' Makefile.config &>/dev/null ; then
+  if fgrep 'SUPPORTS_SHARED_LIBRARIES=true' Makefile.config &>/dev/null \
+     && grep -Fx 'FLEXDLL_CHAIN=' Makefile.config &>/dev/null; then
     echo Check the code examples in the manual
     $MAKE manual-pregen
   fi
@@ -160,7 +161,9 @@ Checks () {
   $MAKE -C manual distclean
   # check that the `distclean` target definitely cleans the tree
   $MAKE distclean
-  # Check the working tree is clean
+  # Check the working tree is clean - config.cache is intentionally not deleted
+  # by any of the clean targets
+  rm config.cache
   test -z "$(git status --porcelain)"
   # Check that there are no ignored files
   test -z "$(git ls-files --others -i --exclude-standard)"
