@@ -30,3 +30,6 @@ OC_DLL_LDFLAGS=@oc_dll_ldflags@
 PTHREAD_CFLAGS=@PTHREAD_CFLAGS@
 
 OCAMLTEST_SYSTEM = @ocamltest_system@
+
+# How to invoke nm
+NM=@NM@
