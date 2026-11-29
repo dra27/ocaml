@@ -94,6 +94,8 @@ ci-unity-5.0-4.09@fixup bf3ad381741a6fdc3160a86e00dc66d335f70d2f
 ci-unity-5.0-4.08@4.08 e90834bccb604fa95adafb348b2a1451482dee5a
 ci-unity@trunk b1857b8d0a043fc72d9552fb2a93f9693d87e98a
 other-arches@4.14 476705a919bbca16db4073b762f3601e49a5ac9e
+relocatable-backports-5.1-0@5.1 a539186d5ac802c65a88bbefc001249d27326b60
+ci-unity-nov-2026-fixes@5.4 1500e09d13dd78601a56c6a20c44529c6eb4a97e
 mark unified-ci
 backport-ocamlrun-config-1@4.12 6146058a4c7a15bc6af29dd11a122d818fcf3e2b
 backport-quoted-strings@4.14 2b34b1b0a67d40ff1164eba4790afa8eed25d13d
@@ -119,9 +121,9 @@ apple-arm64-4.08-fixes@fixup 2c3c07ce9cc869dd02ab6a845bf94a6019cca0dc
 apple-arm64-4.11@4.11 c9a6c61af97b266938ba6d8b133c4995e974be6b
 backport-merge-headers@4.08 69dc73491bb4928cd4bc046119a9360dbf25f180
 fix-flexdll-bootstrap@4.11 06639b3e0ce945b67fdb9a311772f0b88933a409
-faster-flexdll-4.12@4.12 ee13cb40dc0b6a2ec1eb2bd9934834ae0bf2e0ac
-faster-flexdll-4.11@4.11@fixup 97691002d1316fa0c503a491665330239870819e
-faster-flexdll-4.08@4.08@fixup d81d57974b2e2408471940adff78b21a8b32576e
+faster-flexdll-4.12@4.12 69bc1516c3ea1c5b61aec5e86c2fb84b0cd0499a
+faster-flexdll-4.11@4.11@fixup c118b4b82f4249bb487edf845b78bce559994839
+faster-flexdll-4.08@4.08@fixup c004786766225b0980cd665d3dae0daf65dfbb27
 mark apples-and-windows
 appveyor-setup@4.14 2c735e5ac6a9d22887590ffa7e7deb37c940bc86
 fix-mingw-lld@4.11 c5fdb47365f05f8abfffa4dc2b77651bfbe318cf
@@ -140,7 +142,7 @@ relocatable-backports-4.12@4.12 226cd9491d7e801b00dec456ad0f33b980c3c822
 relocatable-backports-4.13@4.13 c9247bd8350beccc0c846d32bbbc96400a4ed1a7
 relocatable-backports-4.13-4.11@fixup 772534896e855fe03132dd9b80504799768766a3
 relocatable-backports-5.0@5.0 ceacb53cb24ae8891cb7e23f0f59899949b89c72
-relocatable-backports-5.1@5.1 c3698bdbfe3eb98027966dbd3d316d378cc6fda1
+relocatable-backports-5.1@5.1 cab6abc7d708aeaabfa9b6890a31d9670edf3454
 relocatable-backports-5.1-4.13@4.13 7aa4c250b1489053bf6e71e476a9b1062506b7b0
 backport-runtime-launch-info@5.1 0d523cadbc682d4a4f477f5a9ab67f4e50a10af2
 runtime-launch-info-5.0@fixup~5 0bdea7a4028177f2778d78e18ab690a1889ceb04
@@ -205,7 +207,7 @@ unified-enable-relative-NFPR-4.14@4.14@fixup 14159cd6b5c512fa6911786fb62ef173be4
 runtime-searching-5.3@5.3 917e5288f1950575e1420614aeafcca0be307c1b
 runtime-searching-5.0@fixup 7879d89342b35714aacccbfa737482a2ea887a46
 runtime-searching 7e71861a1ac1ea472104f40168f42133da02096c
-unified-relocatable-test-5.3@fixup~2 dd3546f366b5cee043c7720e817cc61d6843ecc9
+unified-relocatable-test-5.3@fixup~3 dd3546f366b5cee043c7720e817cc61d6843ecc9
 unified-runtime-searching-5.4@5.4@fixup 9ef83a911b1995aa66be3a1ecb2d2c70a440dc54
 unified-runtime-searching-5.3@fixup~14 e694cb98e5d531dc78dd9320c7179f31aa763fca
 unified-runtime-searching-5.2@fixup~14 be81fc857adee8b3f23ec482927d24b29296594f
