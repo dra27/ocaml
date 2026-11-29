@@ -75,7 +75,8 @@ CheckTree () {
     fi
     autogen="$autogen autoconf2.69"
   fi
-  $autogen
+  docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" \
+    ocaml-autogen $autogen
   eval $restore
   if diff -q configure configure.ref >/dev/null ; then
     printf "$COMMIT: \e[32mconfigure.ac generates configure\e[0m\n"
@@ -92,6 +93,11 @@ CheckTree () {
 
 PATHS=(tools/ci/actions/check-configure.sh configure configure.ac VERSION \
        aclocal.m4 build-aux tools/autogen tools/git-dev-options.sh)
+
+docker build -t ocaml-autogen - <<'EOF'
+FROM ubuntu:24.04
+RUN apt-get update && apt-get install -y --no-install-recommends autoconf2.69
+EOF
 
 # $RESULT is 1 for success and 0 for error
 RESULT=1
