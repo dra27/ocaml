@@ -54,10 +54,11 @@ fi
 CheckTree () {
   local RET=0
   COMMIT="$1"
-  git branch -qf 'return'
+  git checkout -qB 'return'
   git checkout -q "$COMMIT"
   mv configure configure.ref
-  tools/autogen
+  docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" \
+    ocaml-autogen tools/autogen
   if diff -q configure configure.ref >/dev/null ; then
     printf "$COMMIT: \e[32mconfigure.ac generates configure\e[0m\n"
   else
@@ -66,12 +67,18 @@ CheckTree () {
       "$COMMIT: \e[${COLOR}mconfigure.ac doesn't generate configure\e[0m\n"
   fi
   mv configure.ref configure
+  git reset --hard -q HEAD
   git checkout -q 'return'
   return $RET
 }
 
 PATHS=(tools/ci/actions/check-configure.sh configure configure.ac VERSION \
        aclocal.m4 build-aux tools/autogen tools/git-dev-options.sh)
+
+docker build -t ocaml-autogen - <<'EOF'
+FROM ubuntu:24.04
+RUN apt-get update && apt-get install -y --no-install-recommends autoconf
+EOF
 
 # $RESULT is 1 for success and 0 for error
 RESULT=1
