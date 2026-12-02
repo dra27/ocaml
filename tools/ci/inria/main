@@ -270,7 +270,8 @@ if $flambda; then
 fi
 
 main_build() {
-  eval ./configure "$CCOMP" $build $host --prefix='$instdir' $confoptions
+  eval tools/ci/run-configure.sh \
+    "$CCOMP" $build $host --prefix='$instdir' $confoptions
 
   grep -q '^ARCH=none' Makefile.config && make_native=false
 
