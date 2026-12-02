@@ -52,7 +52,7 @@ CAMLprim value caml_unix_map_file(value vfd, value vkind, value vlayout,
 {
   HANDLE fd, fmap;
   int flags, major_dim, mode, perm;
-  intnat num_dims, i;
+  intnat num_dims, i, j;
   intnat dim[CAML_BA_MAX_NUM_DIMS];
   __int64 currpos, startpos, file_size, data_size;
   uintnat array_size, page, delta;
@@ -84,9 +84,9 @@ CAMLprim value caml_unix_map_file(value vfd, value vkind, value vlayout,
   /* Determine array size in bytes (or size of array without the major
      dimension if that dimension wasn't specified) */
   array_size = caml_ba_element_size[flags & CAML_BA_KIND_MASK];
-  for (intnat i = 0; i < num_dims; i++)
-    if (dim[i] != -1) {
-      if (caml_umul_overflow(array_size, dim[i], &array_size)) {
+  for (j = 0; j < num_dims; j++)
+    if (dim[j] != -1) {
+      if (caml_umul_overflow(array_size, dim[j], &array_size)) {
         caml_leave_blocking_section();
         caml_failwith("Unix.map_file: array too big to fit in memory");
       }
