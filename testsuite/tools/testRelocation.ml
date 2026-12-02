@@ -27,12 +27,17 @@ module LocationMap = Map.Make(Location)
 (* Augment toolchain properties with information from the configuration (this
    essentially goes from "is foo capable of doing bar" to "foo does bar in this
    context". *)
-let effective_toolchain _config =
+let effective_toolchain config =
   let c_compiler_debug_paths_are_absolute =
     Toolchain.c_compiler_debug_paths_can_be_absolute
+    && (not Config.c_has_debug_prefix_map || config.has_relative_libdir = None)
   in
   let assembler_embeds_build_path =
     Toolchain.assembler_embeds_build_path
+    && (not Config.as_has_debug_prefix_map
+        || Config.architecture = "riscv"
+        || Config.as_is_cc
+        || config.has_relative_libdir = None)
   in
   c_compiler_debug_paths_are_absolute, assembler_embeds_build_path
 
@@ -65,16 +70,17 @@ let bindir_rules config file =
         (* The runtime binaries all contain OCAML_STDLIB_DIR and everything
            except flexlink and ocamllex link with the Config module, either
            directly or via ocamlcommon *)
-        not (List.mem basename ["flexlink.byte"; "flexlink.opt"; "flexlink";
-                                "ocamllex.byte"; "ocamllex.opt"; "ocamllex";
-                                "ocamlyacc";
-                                "ocaml-instr-graph"; "ocaml-instr-report"])
+        config.has_relative_libdir = None
+        && not (List.mem basename ["flexlink.byte"; "flexlink.opt"; "flexlink";
+                                   "ocamllex.byte"; "ocamllex.opt"; "ocamllex";
+                                   "ocamlyacc";
+                                   "ocaml-instr-graph"; "ocaml-instr-report"])
       in
       let linker_embeds_stdlib_location =
         (* If the launcher doesn't search for ocamlrun, then either the #! stub
            will include the absolute path or the RNTM section will *)
         match classification with
-        | Tendered _ when not config.launcher_searches_for_ocamlrun -> true
+        | Tendered _ when config.has_runtime_search <> Config.Enable -> true
         | _ -> false
       in
       if code_embeds_stdlib_location || linker_embeds_stdlib_location then
@@ -119,7 +125,7 @@ let bindir_rules config file =
       else
         (* Bytecode runtimes and ocamlyacc of which only ocamlrund is linked
            with -g *)
-        `Other, (basename = "ocamlrund")
+        `Other, (List.mem "ocamlrund" (String.split_on_char '-' basename))
     in
     (* Combine this with the properties of the platform to determine whether the
        executable will contain the build path. *)
@@ -134,13 +140,16 @@ let bindir_rules config file =
               && (c_compiler_debug_paths_are_absolute
                   || assembler_embeds_build_path))
       | `Bytecode_ocaml ->
-          (* Only ocamlc.byte, ocamlopt.byte and ocaml are linked with -g, but
-             the debugging information in ocamlc.byte and ocamlopt.byte is
-             stripped. However, since the C objects in libcamlrun are compiled
-             with -g, this will still result in debug information for -custom
-             runtime executables. *)
-          linked_with_debug
+          (* All bytecode executables are compiled with -g except for ocamldoc
+             (until #11147 in 5.0). Bytecode executables containing objects
+             compiled with -g will contain the build path when the compiler is
+             not configured with a relative libdir. ocamldoc will contain the
+             build path only if libcamlrun includes it. *)
+          linked_with_debug && config.has_relative_libdir = None
           || (classification = Custom
+              && (basename <> "ocamldoc"
+                  || config.has_relative_libdir = None
+                  || c_compiler_debug_paths_are_absolute)
               && Toolchain.linker_propagates_debug_information
               && c_compiler_debug_paths_are_absolute)
       | `Other ->
@@ -180,73 +189,27 @@ let libdir_rules config file =
        - contains objects which have been created by the assembler *)
     let (embeds_stdlib_location, has_ocaml_debug_info, has_c_debug_info,
          contains_assembled_objects) =
-      if basename = "Makefile.config" || basename = "ld.conf" then
-        (* These files all embed the Standard Library location *)
+      if basename = "Makefile.config" then
+        (* Embeds the Standard Library location *)
         (Some false, false, false, false)
-      else if basename = "config.cmx"
-              || basename = "dynlink_compilerlibs.cmx" then
-        (* Unknown bug in 4.x flambda - the inlining information for MSVC and
-           mingw-w64 appears to be corrupt. Prior to the addition of
-           Config.bindir in #10204 in 4.13, flambda didn't embed the prefix. The
-           conditions under which flambda does include any of these constants in
-           the .cmx file are also heavily dependent on the code itself. For this
-           reason, in flambda mode, we make the appearance of the prefix in
-           these two files an optional expectation in flambda mode. *)
-        (Some Config.flambda, false, false, false)
+      (* Unknown bug in 4.x flambda - the inlining information for MSVC and
+         mingw-w64 appears to be corrupt. *)
+      else if (not Config.flambda || not Sys.win32)
+              && basename = "config.cmx" then
+        (* config.cmx contains Config.standard_library for inlining *)
+        let stdlib =
+          config.has_relative_libdir = None && not Config.flambda in
+        (not_optionally stdlib, false, false, false)
       else if List.mem ext [".cma"; ".cmo"; ".cmt"; ".cmti"] then
-        let stdlib_from_flexdll = (* via FlexDLL bootstrap *)
-          (* Prior to #13070 in 5.3.0, the compiler still added +flexdll to the
-             search path even when -nostdlib was specified. That means that
-             when FlexDLL is bootstrapped, everything compiled with the root
-             ocamlc or with ocamlopt will contain the standard library
-             directory. It's slightly complex for the profiling object and
-             compiler-libs - the .cmti files are always compiled with
-             boot/ocamlc, but if the native compiler is available, then most
-             modules are recompiled using ocamlopt, and this will cause the .cmt
-             from boot/ocamlc to be replaced. Although it is nearly the case
-             that a .cmt with no .cmx will have been compiled by ocamlc-only,
-             the backend-agnostic toplevel modules use the .cmt from the
-             bytecode version and the .cmx files for the native versions aren't
-             installed! *)
-          if Config.flexdll_dirs <> [] then
-            if Filename.basename (Filename.dirname file) = "compiler-libs"
-               || Filename.chop_extension basename = "profiling" then
-              let ocamlc_only =
-                ["config_boot.cmt";
-                 "config_main.cmt";
-                 "expunge.cmt";
-                 "topdirs.cmt";
-                 "topeval.cmt";
-                 "toploop.cmt";
-                 "topmain.cmt";
-                 "topstart.cmt";
-                 "trace.cmt"]
-              in
-              ext = ".cmt"
-              && config.has_ocamlopt
-              && not (List.mem basename ocamlc_only)
-            else
-              Filename.chop_extension basename <> "topdirs"
-              && (ext = ".cmt" || ext = ".cmti")
-          else
-            false in
-        let stdlib_from_config = (* via Config.standard_library *)
-          List.mem basename ["config.cmt"; "dynlink.cma"; "ocamlcommon.cma"] in
-        let stdlib = stdlib_from_flexdll || stdlib_from_config in
+        let stdlib = (* via Config.standard_library *)
+          config.has_relative_libdir = None
+          && List.mem basename ["config.cmt"; "dynlink.cma"; "ocamlcommon.cma"]
+        in
         (* ocamldoc's artefacts are not compiled with -g until #11147 in 5.0. *)
         let has_ocaml_debug_info = basename <> "odoc_info.cma" in
         (not_optionally stdlib, has_ocaml_debug_info, false, false)
         (* Prior to #8537 in 4.09.0, the additional headers were installed with
            the wrong name *)
-      else if String.starts_with ~prefix:"target_camlheader" basename
-              || basename = "camlheader" then
-        let stdlib =
-          if config.shebangscripts then
-            basename <> "camlheader_ur"
-          else
-            not Sys.win32
-        in
-        (not_optionally stdlib, false, false, false)
       else if ext = ".cmxs" then
         (* All the .cmxs files built by the distribution at present include C
            objects and obviously contain assembled objects. With flambda
@@ -292,8 +255,8 @@ let libdir_rules config file =
           (* Config.standard_library is in ocamlcommon and the bytecode runtime
              embeds the Standard Library location *)
           let stdlib =
-            is_camlrun
-            || Filename.remove_extension basename = "ocamlcommon"
+            config.has_relative_libdir = None
+            && Filename.remove_extension basename = "ocamlcommon"
           in
           (* Prior to #9804 (OCaml 4.12.0), only the runtime objects were
              compiled with debug information *)
@@ -301,15 +264,13 @@ let libdir_rules config file =
             Toolchain.c_compiler_always_embeds_build_path
             || is_camlrun && compiled_with_debug && not is_ocaml
           in
-          let is_ocaml =
-            compiled_with_debug && is_ocaml
-          in
-          (not_optionally stdlib, false, c_debug, is_ocaml)
+          (not_optionally stdlib, false, c_debug,
+           compiled_with_debug && is_ocaml)
         else
           (* DLLs are either the shared versions of the runtime libraries or
              C stubs. The runtime libraries are compiled with -g, but prior to
              #9804 (OCaml 4.12.0) the stub libraries were not *)
-          (not_optionally is_camlrun, false, (dir <> "stublibs"), false)
+          (None, false, (dir <> "stublibs"), false)
       else
         (None, false, false, false)
     in
@@ -326,6 +287,7 @@ let libdir_rules config file =
         (* The .cmxs files are all built without -g prior to #9804 in
            OCaml 4.12.0 *)
         contains_assembled_objects
+        && config.has_relative_libdir = None
         && not Harness.is_macos && Config.ccomp_type <> "msvc"
         && Toolchain.assembler_embeds_build_path
       else if ext = Config.ext_dll
@@ -333,7 +295,7 @@ let libdir_rules config file =
              || Toolchain.linker_embeds_build_path) then
         Toolchain.linker_embeds_build_path && has_c_debug_info
       else
-        has_ocaml_debug_info
+        has_ocaml_debug_info && config.has_relative_libdir = None
         || has_c_debug_info && c_compiler_debug_paths_are_absolute
         || contains_assembled_objects && assembler_embeds_build_path
         || ext = Config.ext_obj
@@ -346,11 +308,32 @@ let libdir_rules config file =
       | None ->
           LocationMap.empty
     in
+    let prefix =
+      if config.has_relative_libdir <> None
+         && basename = "Makefile.config" then
+        LocationMap.add Relative false prefix
+      else
+        prefix
+    in
     if contains_build_path then
       LocationMap.add Build false prefix
     else if ext = ".cmx" && Config.flambda then
       (* Prior to #8507 in OCaml 4.09.0, flamba used entire filenames for
          generating some internal symbols. *)
+      LocationMap.add Build true prefix
+    (* Prior to #13828 (OCaml 5.4.0), .cmt and .cmti embed the absolute location
+       of the compiler without using BUILD_PATH_PREFIX_MAP. However, this
+       embedding is not entirely predictable, because it only happens when
+       ocamlc.opt or ocamlopt.opt is used for compilation, rather than when the
+       bytecode version of the tool is passed is explicitly to ocamlrun (in this
+       case, Sys.argv.(0) always retains the relative path used in the build
+       system). For this reason, when configured relatively, on Windows, with
+       native compilation available, accept that the Build directory may appear
+       in .cmt/.cmti files. *)
+    else if config.has_relative_libdir <> None
+            && Sys.win32
+            && config.has_ocamlopt
+            && (ext = ".cmt" || ext = ".cmti") then
       LocationMap.add Build true prefix
     else
       prefix
@@ -611,17 +594,6 @@ let run ~reproducible config env =
     |> scan Environment.libdir "$libdir" libdir_rules
   in
   flush stderr;
-  (* Abort the harness if there are files which didn't match a ruleset *)
-  let () =
-    if results_are_reproducible && not consistent then
-      Harness.fail_because
-        "Internal error: bindir_rules and libdir_rules disagree with \
-         reproducible_rules"
-    else if results_are_reproducible <> reproducible then
-      Harness.fail_because
-        "The build is %sexpected to be reproducible"
-        (if not reproducible then "not " else "")
-  in
   (* Summarise the results, using wildcards to bring them to a readable
      length *)
   let sections =
@@ -740,7 +712,15 @@ let run ~reproducible config env =
     let pp_results = Format.(pp_print_list ~pp_sep pp_print_string) in
     Format.printf "@[<hov 4>  %a@]@." pp_results results
   in
+  (* Abort the harness if there are files which didn't match a ruleset *)
   if failed then
-    Harness.fail_because "Installed files don't match expectation"
-  else
-  List.iter display sections
+    Harness.fail_because "Installed files don't match expectation";
+  List.iter display sections;
+  if results_are_reproducible && not consistent then
+    Harness.fail_because
+      "Internal error: bindir_rules and libdir_rules disagree with \
+       reproducible_rules"
+  else if results_are_reproducible <> reproducible then
+    Harness.fail_because
+      "The build is %sexpected to be reproducible"
+      (if not reproducible then "not " else "")

@@ -73,6 +73,7 @@ _build
 
 /bytecomp/runtimedef.ml
 /bytecomp/opcodes.ml
+/bytecomp/byterntm.ml
 
 /debugger/lexer.ml
 /debugger/parser.ml
@@ -99,6 +100,8 @@ _build
 /lex/ocamllex
 /lex/ocamllex.opt
 /lex/parser.output
+
+/man/*.link
 
 /manual/manual/cmds/warnings-help.etex
 /manual/manual/warnings-help.etex
@@ -190,17 +193,18 @@ _build
 /runtime/ocamlrun
 /runtime/ocamlrund
 /runtime/ocamlruni
+/runtime/caml_internal_config.h
 /runtime/ld.conf
 /runtime/interp.a.lst
 /runtime/*.[sd]obj
 /runtime/.gdb_history
 /runtime/*.d.c
 /runtime/*.pic.c
+/runtime/build_config.h
+/runtime/sak
 
 /stdlib/camlheader
-/stdlib/target_camlheader
-/stdlib/camlheader[di]
-/stdlib/target_camlheader[di]
+/stdlib/target_camlheader*
 /stdlib/camlheader_ur
 /stdlib/labelled-*
 /stdlib/caml
@@ -224,6 +228,7 @@ _build
 /testsuite/tools/lexcmm.ml
 /testsuite/tools/parsecmm.ml
 /testsuite/tools/parsecmm.mli
+/testsuite/tools/poisonedruntime
 /testsuite/tools/test_in_prefix
 /testsuite/tools/test_in_prefix.opt
 /testsuite/tools/toolchain.ml
