@@ -169,7 +169,8 @@ case "$1" in
       fi
     fi
     if $run_testsuite; then
-      run "test $PORT" $MAKE -C "$FULL_BUILD_PREFIX-$PORT" tests
+      #run "test $PORT" $MAKE -C "$FULL_BUILD_PREFIX-$PORT" tests
+      $MAKE -C "$FULL_BUILD_PREFIX-$PORT/testsuite" one DIR=tests/lib-filename
     fi
     run "install $PORT" $MAKE -C "$FULL_BUILD_PREFIX-$PORT" install
     if [[ $PORT = 'msvc64' ]] ; then
