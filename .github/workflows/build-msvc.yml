@@ -26,6 +26,7 @@ jobs:
     outputs:
       full-matrix: ${{ steps.full.outputs.result }}
       matrix: ${{ steps.matrix.outputs.result}}
+      full-matrix: ${{ steps.matrix.outputs.full-matrix }}
       skip-testsuite: ${{ steps.skip.outputs.result }}
     steps:
       - name: Record if the build matrix is expanded
@@ -43,7 +44,7 @@ jobs:
             return full_matrix;
       - name: Compute matrix for the "build" job
         id: matrix
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             // # Always test cl and clang-cl
@@ -57,19 +58,22 @@ jobs:
             // # be changed, and then forcing a re-run of the workflow, rather
             // # than having labelling triggering a fresh workflow event (which
             // # is wasteful).
+            let full_matrix = false;
             if (context.payload.pull_request) {
               const { data: labels } =
                 await github.rest.issues.listLabelsOnIssue({...context.repo, issue_number: context.payload.pull_request.number});
-              if (labels.some(label => label.name === 'CI: Full matrix')) {
+              full_matrix = labels.some(label => label.name === 'CI: Full matrix');
+              if (full_matrix) {
                 console.log('Full matrix requested');
                 // # Test bytecode-only Cygwin
                 include.push({cc: 'gcc', arch: 'x86_64', config_arg: '--disable-native-compiler'});
               }
             }
+            core.setOutput('full-matrix', full_matrix);
             return {config_arg: [''], arch: ['x86_64'], cc: compilers, include: include};
       - name: Determine if the testsuite should be skipped
         id: skip
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             let skip_testsuite = false;
@@ -94,36 +98,36 @@ jobs:
 
     strategy:
       matrix: ${{ fromJSON(needs.config.outputs.matrix) }}
-      fail-fast: true
+      fail-fast: ${{ needs.config.outputs.full-matrix != 'true' }}
 
     steps:
 
       - name: Fetch OCaml
-        uses: actions/checkout@v5
+        uses: actions/checkout@v6
         with:
           submodules: true
         if: needs.config.outputs.full-matrix == 'true'
 
       - name: Restore Cygwin cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: |
-            C:\cygwin-packages
+            D:\cygwin-packages
           key: cygwin-packages
         if: needs.config.outputs.full-matrix == 'true'
 
       - name: Install Cygwin
-        uses: cygwin/cygwin-install-action@v3
+        uses: cygwin/cygwin-install-action@v6
         with:
           packages: make,${{ matrix.cc != 'gcc' && 'mingw64-x86_64-' || 'gcc-fortran,' }}gcc-core
           install-dir: 'D:\cygwin'
         if: needs.config.outputs.full-matrix == 'true'
 
       - name: Save Cygwin cache
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: |
-            C:\cygwin-packages
+            D:\cygwin-packages
           key: cygwin-packages
         if: needs.config.outputs.full-matrix == 'true'
 
@@ -132,6 +136,18 @@ jobs:
         with:
           arch: ${{ matrix.arch == 'x86_64' && 'x64' || 'x86' }}
         if: matrix.cc != 'gcc'
+
+      # The runner image ships a standalone LLVM in C:\Program Files\LLVM which
+      # comes first in PATH and may lag behind the version required by the
+      # MSVC STL headers (STL1000 "Unexpected compiler version"). Use the
+      # clang-cl bundled with Visual Studio instead, which is kept in sync.
+      - name: Use the clang-cl bundled with Visual Studio
+        if: matrix.cc == 'clang-cl'
+        shell: pwsh
+        run: |
+          $llvm = Join-Path $env:VCINSTALLDIR 'Tools\Llvm\x64\bin'
+          & (Join-Path $llvm 'clang-cl.exe') --version
+          Add-Content -Path $env:GITHUB_PATH -Value $llvm
 
       - name: Compute a key to cache configure results
         id: autoconf-cache-key
@@ -142,7 +158,7 @@ jobs:
         if: needs.config.outputs.full-matrix == 'true'
 
       - name: Restore Autoconf cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: |
             config.cache
@@ -161,20 +177,12 @@ jobs:
           eval $(tools/msvs-promote-path)
           if ! ./configure ${{ env.CONFIG_ARGS }} ; then
             rm -rf config.cache
-            failed=0
-            ./configure ${{ env.CONFIG_ARGS }} || failed=$?
-            if ((failed)) ; then
-              echo
-              echo "::group::config.log content ($(wc -l config.log) lines)"
-              cat config.log
-              echo '::endgroup::'
-              exit $failed
-            fi
+            tools/ci/run-configure.sh ${{ env.CONFIG_ARGS }}
           fi
         if: needs.config.outputs.full-matrix == 'true'
 
       - name: Save Autoconf cache
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: |
             config.cache
