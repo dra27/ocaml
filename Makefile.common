@@ -35,6 +35,7 @@ else
 FLEXDLL_SUBMODULE_PRESENT =
 endif
 
+BOOT_OCAMLC ?=
 # Use boot/ocamlc.opt if available
 CAMLRUN ?= $(ROOTDIR)/boot/ocamlrun
 ifeq (0,$(shell \
