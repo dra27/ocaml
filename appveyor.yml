@@ -14,8 +14,8 @@
 
 branches:
   only:
-    - /4\.*/
-    - /5\.*/
+    - /^4\.*/
+    - /^5\.*/
     - trunk
 
 # Compile the 64 bits version
