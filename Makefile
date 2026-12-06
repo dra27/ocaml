@@ -653,6 +653,9 @@ beforedepend:: parsing/lexer.ml
 
 # The bytecode compiler compiled with the native-code compiler
 
+ifeq "$(SYSTEM)-$(SUPPORTS_SHARED_LIBRARIES)" "cygwin-true"
+PTHREAD_CFLAGS := $(subst -pthread, -link -pthread, $(PTHREAD_CFLAGS))
+endif
 ocamlc.opt$(EXE): compilerlibs/ocamlcommon.cmxa \
                   compilerlibs/ocamlbytecomp.cmxa $(BYTESTART:.cmo=.cmx)
 	$(CAMLOPT_CMD) $(LINKFLAGS) -o $@ $^ \
