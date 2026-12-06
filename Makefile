@@ -901,6 +901,9 @@ partialclean::
 	rm -f compilerlibs/ocamlbytecomp.cmxa \
 	      compilerlibs/ocamlbytecomp.a compilerlibs/ocamlbytecomp.lib
 
+ifeq "$(SYSTEM)-$(SUPPORTS_SHARED_LIBRARIES)" "cygwin-true"
+PTHREAD_CFLAGS := $(subst -pthread, -link -pthread, $(PTHREAD_CFLAGS))
+endif
 ocamlc.opt: compilerlibs/ocamlcommon.cmxa compilerlibs/ocamlbytecomp.cmxa \
             $(BYTESTART:.cmo=.cmx)
 	$(CAMLOPT_CMD) $(LINKFLAGS) -o $@ $^ \
