@@ -55,13 +55,13 @@ Build () {
   if [ "$(uname)" = 'Darwin' ]; then
     script -q build.log $MAKE_WARN || failed=$?
     if ((failed)); then
-      script -q build.log $MAKE_WARN -j1 V=1
+      script -q build.log $MAKE_WARN -j1
       exit $failed
     fi
   else
     script --return --command "$MAKE_WARN" build.log || failed=$?
     if ((failed)); then
-      script --return --command "$MAKE_WARN -j1 V=1" build.log
+      script --return --command "$MAKE_WARN -j1" build.log
       exit $failed
     fi
   fi
@@ -178,13 +178,13 @@ BasicCompiler () {
   # Need a runtime
   make -j coldstart || failed=$?
   if ((failed)) ; then
-    make -j1 V=1 coldstart
+    make -j1 coldstart
     exit $failed
   fi
   # And generated files (ocamllex compiles ocamlyacc)
   make -j ocamllex || failed=$?
   if ((failed)) ; then
-    make -j1 V=1 ocamllex
+    make -j1 ocamllex
     exit $failed
   fi
 
