@@ -472,11 +472,13 @@ let compile_test usr_bin_sh config env test test_program description =
           (* If the prefix has been renamed,
              If the linker is needed,
              If the linker is flexlink, not the C compiler,
+             If flexlink was bootstrapped with the compiler,
              If the system does support native compilation,
              If the launcher does not search for ocamlrun,
              Yours is... an error, my son! *)
           if Environment.is_renamed env && calls_linker
-             && Toolchain.linker_is_flexlink && not config.has_ocamlopt
+             && Toolchain.linker_is_flexlink && Config.flexdll_dirs <> []
+             && not config.has_ocamlopt
              && not config.launcher_searches_for_ocamlrun then
             (* If the main program is in C, then the error will happen during
                the _explicit_ linking stage (hence we override linker_exit_code
