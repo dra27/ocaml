@@ -101,6 +101,10 @@ OCaml 4.08 maintenance branch:
   ocamlc.opt and when using systhreads (new versions of lld emit a warning).
   (David Allsopp, review by Nicolás Ojeda Bär and Gabriel Scherer)
 
+- #15480: Fix compilation on recent Visual Studio where fmin is now an intrinsic
+  and cannot be overridden.
+  (David Allsopp, review by Antonin Décimo)
+
 OCaml 4.08.1 (5 August 2019)
 ----------------------------
 
