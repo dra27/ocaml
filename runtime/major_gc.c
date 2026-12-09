@@ -39,7 +39,7 @@
 #undef NATIVE_CODE_AND_NO_NAKED_POINTERS
 #endif
 
-#ifdef _MSC_VER
+#if defined(_MSC_VER) && _MSC_VER < 1800
 static inline double fmin(double a, double b) {
   return (a < b) ? a : b;
 }
