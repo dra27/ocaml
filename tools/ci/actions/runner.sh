@@ -43,7 +43,10 @@ EOF
   # overridden by the workflows.
   tools/ci/run-configure.sh \
     --prefix="$PREFIX" \
-    $CONFIG_ARG
+    --enable-flambda-invariants \
+    --enable-ocamltest \
+    --disable-dependency-generation \
+    -C $CONFIG_ARG
 }
 
 Build () {
@@ -52,13 +55,13 @@ Build () {
   if [ "$(uname)" = 'Darwin' ]; then
     script -q build.log $MAKE_WARN || failed=$?
     if ((failed)); then
-      script -q build.log $MAKE_WARN -j1 V=1
+      script -q build.log $MAKE_WARN -j1
       exit $failed
     fi
   else
     script --return --command "$MAKE_WARN" build.log || failed=$?
     if ((failed)); then
-      script --return --command "$MAKE_WARN -j1 V=1" build.log
+      script --return --command "$MAKE_WARN -j1" build.log
       exit $failed
     fi
   fi
@@ -93,6 +96,15 @@ Test () {
   fi
 }
 
+# By default, TestPrefix will attempt to run the tests
+# in the given directory in parallel.
+TestPrefix () {
+  TO_RUN=parallel-"$1"
+  echo Running single testsuite directory with $TO_RUN
+  $MAKE -C testsuite $TO_RUN
+  cd ..
+}
+
 API_Docs () {
   echo Ensuring that all library documentation compiles
   $MAKE -C api_docgen html pdf texi
@@ -103,7 +115,8 @@ Install () {
 }
 
 Checks () {
-  if fgrep 'SUPPORTS_SHARED_LIBRARIES=true' Makefile.config &>/dev/null ; then
+  if fgrep 'SUPPORTS_SHARED_LIBRARIES=true' Makefile.config &>/dev/null \
+     && grep -Fx 'FLEXDLL_CHAIN=' Makefile.config &>/dev/null; then
     echo Check the code examples in the manual
     $MAKE manual-pregen
   fi
@@ -111,7 +124,7 @@ Checks () {
   # we would need to redo (small parts of) world.opt afterwards to
   # use the compiler again
   $MAKE check_all_arches
-  # Ensure that .gitignore is up-to-date - this will fail if any untreacked or
+  # Ensure that .gitignore is up-to-date - this will fail if any untracked or
   # altered files exist.
   test -z "$(git status --porcelain)"
   # check that the 'clean' target also works
@@ -120,7 +133,9 @@ Checks () {
   $MAKE -C manual distclean
   # check that the `distclean` target definitely cleans the tree
   $MAKE distclean
-  # Check the working tree is clean
+  # Check the working tree is clean - config.cache is intentionally not deleted
+  # by any of the clean targets
+  rm config.cache
   test -z "$(git status --porcelain)"
   # Check that there are no ignored files
   test -z "$(git ls-files --others -i --exclude-standard)"
@@ -172,13 +187,13 @@ BasicCompiler () {
   # Need a runtime
   make -j coldstart || failed=$?
   if ((failed)) ; then
-    make -j1 V=1 coldstart
+    make -j1 coldstart
     exit $failed
   fi
   # And generated files (ocamllex compiles ocamlyacc)
   make -j ocamllex || failed=$?
   if ((failed)) ; then
-    make -j1 V=1 ocamllex
+    make -j1 ocamllex
     exit $failed
   fi
 
@@ -190,6 +205,7 @@ configure) Configure;;
 build) Build;;
 test) Test parallel;;
 test_sequential) Test sequential;;
+test_prefix) TestPrefix $2;;
 api-docs) API_Docs;;
 install) Install;;
 manual) BuildManual;;
