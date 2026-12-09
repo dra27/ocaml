@@ -53,6 +53,10 @@ OCaml 4.13 maintenance branch
   declared riscv.o)
   (David Allsopp, review by Nicolás Ojeda Bär)
 
+- #15480: Fix compilation on recent Visual Studio where fmin is now an intrinsic
+  and cannot be overridden.
+  (David Allsopp, review by Antonin Décimo)
+
 OCaml 4.13.1 (01 October 2021)
 --------------------------------
 
