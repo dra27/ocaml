@@ -57,6 +57,10 @@ OCaml 4.13 maintenance branch
   and cannot be overridden.
   (David Allsopp, review by Antonin Décimo)
 
+- #15481: Avoid 0xC00000FF when using Thread.exit in msvc64 with recent Windows.
+  mingw-w64 already avoids this by using __builtin_longjmp.
+  (David Allsopp, review by Antonin Décimo)
+
 OCaml 4.13.1 (01 October 2021)
 --------------------------------
 
