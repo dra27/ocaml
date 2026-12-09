@@ -23,6 +23,17 @@ SHELL=dash
 
 MAKE_WARN="$MAKE --warn-undefined-variables"
 
+if grep '^NATIVE_COMPILER=false' Makefile.config &> /dev/null; then
+  build_ocamlnat=0
+else
+  if grep '^SUPPORTS_SHARED_LIBRARIES=false' Makefile.config \
+       &> /dev/null; then
+    build_ocamlnat=0
+  else
+    build_ocamlnat=1
+  fi
+fi
+
 export PATH=$PREFIX/bin:$PATH
 
 Configure () {
@@ -31,50 +42,83 @@ Configure () {
 ------------------------------------------------------------------------
 This test builds the OCaml compiler distribution with your pull request
 and runs its testsuite.
-
 Failing to build the compiler distribution, or testsuite failures are
 critical errors that must be understood and fixed before your pull
 request can be merged.
 ------------------------------------------------------------------------
 EOF
 
-  configure_flags="\
-    --prefix=$PREFIX \
+  # $CONFIG_ARG will be intentionally word-split - there is no way to pass
+  # arguments requiring spaces from the workflows.
+  # $CONFIG_ARG also appears last to allow settings specified here to be
+  # overridden by the workflows.
+  tools/ci/run-configure.sh \
+    --prefix="$PREFIX" \
     --enable-flambda-invariants \
     --enable-ocamltest \
     --disable-dependency-generation \
-    $CONFIG_ARG"
-
-  case $XARCH in
-  x64)
-    ./configure $configure_flags
-    ;;
-  i386)
-    ./configure --build=x86_64-pc-linux-gnu --host=i386-linux \
-      CC='gcc -m32' AS='as --32' ASPP='gcc -m32 -c' \
-      PARTIALLD='ld -r -melf_i386' \
-      $configure_flags
-    ;;
-  *)
-    echo unknown arch
-    exit 1
-    ;;
-  esac
+    -C $CONFIG_ARG
 }
 
 Build () {
-  script --return --command "$MAKE_WARN world.opt" build.log
-  script --return --append --command "$MAKE_WARN ocamlnat" build.log
+  local failed
+  export TERM=ansi
+  if [ "$(uname)" = 'Darwin' ]; then
+    script -q build.log $MAKE_WARN || failed=$?
+    if ((failed)); then
+      script -q build.log $MAKE_WARN -j1
+      exit $failed
+    fi
+    if ((build_ocamlnat)); then
+      script -qa build.log $MAKE_WARN ocamlnat
+    fi
+  else
+    script --return --command "$MAKE_WARN" build.log || failed=$?
+    if ((failed)); then
+      script --return --command "$MAKE_WARN -j1" build.log
+      exit $failed
+    fi
+    if ((build_ocamlnat)); then
+      script --return --append --command "$MAKE_WARN ocamlnat" build.log
+    fi
+  fi
+  if grep -Fq ' warning: undefined variable ' build.log; then
+    echo Undefined Makefile variables detected:
+    grep -F ' warning: undefined variable ' build.log
+    failed=1
+  fi
+  rm build.log
   echo Ensuring that all names are prefixed in the runtime
-  ./tools/check-symbol-names runtime/*.a
+  if ! ./tools/check-symbol-names runtime/*.a ; then
+    failed=1
+  fi
+  if ((failed)); then
+    exit $failed
+  fi
 }
 
 Test () {
-  cd testsuite
-  echo Running the testsuite with the normal runtime
-  $MAKE all
-  echo Running the testsuite with the debug runtime
-  $MAKE USE_RUNTIME='d' OCAMLTESTDIR="$(pwd)/_ocamltestd" TESTLOG=_logd all
+  if [ "$1" = "sequential" ]; then
+    echo Running the testsuite sequentially
+    $MAKE -C testsuite all
+    cd ..
+  elif [ "$1" = "parallel" ]; then
+    echo Running the testsuite in parallel
+    $MAKE -C testsuite parallel
+    cd ..
+  else
+    echo "Error: unexpected argument '$1' to function Test(). " \
+         "It should be 'sequential' or 'parallel'."
+    exit 1
+  fi
+}
+
+# By default, TestPrefix will attempt to run the tests
+# in the given directory in parallel.
+TestPrefix () {
+  TO_RUN=parallel-"$1"
+  echo Running single testsuite directory with $TO_RUN
+  $MAKE -C testsuite $TO_RUN
   cd ..
 }
 
@@ -88,16 +132,8 @@ Install () {
 }
 
 Checks () {
-  set +x
-  STATUS=0
-  if grep -Fq ' warning: undefined variable ' build.log; then
-    echo -e '\e[31mERROR\e[0m Undefined Makefile variables detected!'
-    grep -F ' warning: undefined variable ' build.log | sort | uniq
-    STATUS=1
-  fi
-  rm build.log
-  set -x
-  if fgrep 'SUPPORTS_SHARED_LIBRARIES=true' Makefile.config &>/dev/null ; then
+  if fgrep 'SUPPORTS_SHARED_LIBRARIES=true' Makefile.config &>/dev/null \
+     && grep -Fx 'FLEXDLL_CHAIN=' Makefile.config &>/dev/null; then
     echo Check the code examples in the manual
     $MAKE manual-pregen
   fi
@@ -105,7 +141,7 @@ Checks () {
   # we would need to redo (small parts of) world.opt afterwards to
   # use the compiler again
   $MAKE check_all_arches
-  # Ensure that .gitignore is up-to-date - this will fail if any untreacked or
+  # Ensure that .gitignore is up-to-date - this will fail if any untracked or
   # altered files exist.
   test -z "$(git status --porcelain)"
   # check that the 'clean' target also works
@@ -114,11 +150,12 @@ Checks () {
   $MAKE -C manual distclean
   # check that the `distclean` target definitely cleans the tree
   $MAKE distclean
-  # Check the working tree is clean
+  # Check the working tree is clean - config.cache is intentionally not deleted
+  # by any of the clean targets
+  rm config.cache
   test -z "$(git status --porcelain)"
   # Check that there are no ignored files
   test -z "$(git ls-files --others -i --exclude-standard)"
-  exit $STATUS
 }
 
 CheckManual () {
@@ -129,7 +166,7 @@ This test checks the global structure of the reference manual
 --------------------------------------------------------------------------
 EOF
   # we need some of the configuration data provided by configure
-  ./configure
+  tools/ci/run-configure.sh
   $MAKE check-stdlib check-case-collision -C manual/tests
 
 }
@@ -150,21 +187,32 @@ ReportBuildStatus () {
   else
     STATUS='success'
   fi
-  echo "::set-output name=build-status::$STATUS"
+  echo "build-status=$STATUS" >>"$GITHUB_OUTPUT"
   exit $CODE
 }
 
 BasicCompiler () {
+  local failed
   trap ReportBuildStatus ERR
 
-  ./configure --disable-dependency-generation \
-              --disable-debug-runtime \
-              --disable-instrumented-runtime
+  tools/ci/run-configure.sh \
+    --disable-dependency-generation \
+    --disable-debug-runtime \
+    --disable-instrumented-runtime \
+    --enable-ocamltest \
 
   # Need a runtime
-  make -j coldstart
+  make -j coldstart || failed=$?
+  if ((failed)) ; then
+    make -j1 coldstart
+    exit $failed
+  fi
   # And generated files (ocamllex compiles ocamlyacc)
-  make -j ocamllex
+  make -j ocamllex || failed=$?
+  if ((failed)) ; then
+    make -j1 ocamllex
+    exit $failed
+  fi
 
   ReportBuildStatus 0
 }
@@ -172,7 +220,9 @@ BasicCompiler () {
 case $1 in
 configure) Configure;;
 build) Build;;
-test) Test;;
+test) Test parallel;;
+test_sequential) Test sequential;;
+test_prefix) TestPrefix $2;;
 api-docs) API_Docs;;
 install) Install;;
 manual) BuildManual;;
