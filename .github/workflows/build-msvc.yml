@@ -39,7 +39,8 @@ jobs:
             let compilers = ['mingw-w64'];
             // # Also test i686 mingw-w64
             let include = [
-              {cc: 'mingw-w64', arch: 'i686', prefix: 'C:\\\\Бактріан🐫'}];
+              {os: 'windows-2025', cc: 'mingw-w64', arch: 'i686', opam: 'true', prefix: 'C:\\\\Бактріан🐫', libdir: 'relative'}];
+            let libdir = ['absolute'];
             // # If this is a pull request, see if the PR has the
             // # 'CI: Full matrix' label. This is done using an API request,
             // # rather than from context.payload.pull_request.labels, since we
@@ -54,10 +55,12 @@ jobs:
               full_matrix = labels.some(label => label.name === 'CI: Full matrix');
               if (full_matrix) {
                 console.log('Full matrix requested');
+                // # Expand the main matrix to include relative testing
+                libdir.push('relative');
               }
             }
             core.setOutput('full-matrix', full_matrix);
-            return {prefix: ['$PROGRAMFILES/Бактріан🐫'], config_arg: [''], arch: ['x86_64'], cc: compilers, include: include};
+            return {os: ['windows-latest'], prefix: ['$PROGRAMFILES\\\\Бактріан🐫'], opam: ['false'], config_arg: [''], arch: ['x86_64'], libdir: libdir, cc: compilers, include: include};
       - name: Determine if the testsuite should be skipped
         id: skip
         uses: actions/github-script@v9
@@ -75,17 +78,17 @@ jobs:
   build:
     permissions: {}
 
-    runs-on: windows-latest
+    runs-on: ${{ matrix.os }}
 
     needs: config
 
     timeout-minutes: ${{ matrix.cc == 'gcc' && 90 || 60 }}
 
-    name: ${{ matrix.cc == 'cl' && 'MSVC' || matrix.cc == 'gcc' && 'Cygwin' || matrix.cc }} ${{ matrix.arch }} ${{ matrix.config_arg != '' && format('({0})', matrix.config_arg) || '' }}
+    name: ${{ matrix.cc == 'cl' && 'MSVC' || matrix.cc == 'gcc' && 'Cygwin' || matrix.cc }} ${{ matrix.arch }} ${{ matrix.libdir }} ${{ matrix.config_arg != '' && format('({0})', matrix.config_arg) || '' }}
 
     strategy:
       matrix: ${{ fromJSON(needs.config.outputs.matrix) }}
-      fail-fast: ${{ needs.config.outputs.full-matrix != 'true' }}
+      fail-fast: false
 
     steps:
       - name: Set git to use Unix line-endings for the testsuite
@@ -113,7 +116,7 @@ jobs:
       - name: Install Cygwin
         uses: cygwin/cygwin-install-action@v6
         with:
-          packages: make,${{ endsWith(matrix.cc, 'cl') && 'mingw64-x86_64-gcc-core' || '' }}${{ matrix.cc == 'mingw-w64' && format('mingw64-{0}-gcc-core', matrix.arch) || '' }}${{ matrix.cc == 'gcc' && 'gcc-core,gcc-fortran' || ''}}
+          packages: make,${{ endsWith(matrix.cc, 'cl') && 'mingw64-x86_64-gcc-core' || '' }}${{ matrix.cc == 'mingw-w64' && format('mingw64-{0}-gcc-core', matrix.arch) || '' }}${{ matrix.cc == 'gcc' && 'gcc-core,gcc-fortran' || ''}},rsync,unzip
           install-dir: 'D:\cygwin'
 
       - name: Save Cygwin cache
@@ -140,6 +143,13 @@ jobs:
           $llvm = Join-Path $env:VCINSTALLDIR 'Tools\Llvm\x64\bin'
           & (Join-Path $llvm 'clang-cl.exe') --version
           Add-Content -Path $env:GITHUB_PATH -Value $llvm
+
+      - name: Install opam
+        if: matrix.opam == 'true'
+        shell: pwsh
+        run: |
+          winget install opam --accept-source-agreements
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:LOCALAPPDATA\Microsoft\WinGet\Links"
 
       # The runner image includes several tools which ship mingw-w64 runtime
       # DLLs (e.g. C:\mingw64\bin). Remove them from PATH so that executables
@@ -179,11 +189,14 @@ jobs:
         env:
           CONFIG_ARGS: >-
             --cache-file=config.cache
-            --prefix ${{ matrix.cc != 'gcc' && format('"{0}"', matrix.prefix) || format('"$(cygpath "{0}")"', matrix.prefix) }}
+            --prefix ${{ matrix.cc != 'gcc' && format('"{0}/_opam"', matrix.prefix) || format('"$(cygpath "{0}/_opam")"', matrix.prefix) }}
+            --docdir ${{ format((matrix.cc != 'gcc' && '"{0}/_opam/doc/ocaml"' || '"$(cygpath "{0}/_opam/doc/ocaml")"'), matrix.prefix) }}
             ${{ matrix.cc != 'gcc' && format('--host={0}-{1}', matrix.arch, (endsWith(matrix.cc, 'cl') && 'pc-windows' || 'w64-mingw32')) || '' }}
             ${{ endsWith(matrix.cc, 'cl') && format('CC={0}', matrix.cc) || '' }}
             --enable-ocamltest
             ${{ endsWith(matrix.arch, '64') && '--enable-native-toplevel' || '--disable-native-toplevel' }}
+            ${{ matrix.libdir == 'relative' && '--with-relative-libdir' || '--without-relative-libdir' }}
+            ${{ matrix.libdir == 'relative' && '--enable-runtime-search --enable-runtime-search-target=fallback' || '--disable-runtime-search --disable-runtime-search-target' }}
             ${{ matrix.config_arg }}
         run: |
           eval $(tools/msvs-promote-path)
@@ -249,7 +262,23 @@ jobs:
           make tests
 
       - name: Install the compiler
+        if: matrix.opam != 'true'
         run: make install
+
+      - name: Create opam switch
+        if: matrix.opam == 'true'
+        env:
+          OPAMSWITCH: ${{ matrix.prefix }}
+        run: |
+          make OPAM_PACKAGE_NAME=ocaml-variants INSTALL_MODE=opam install
+          opam init --cli=2.4 --bare --yes --disable-sandboxing --auto-setup --cygwin-local-install
+          # These commands intentionally run using opam's "default" CLI
+          opam switch create '${{ env.OPAMSWITCH }}' --empty
+          opam pin add --no-action --kind=path ocaml-variants .
+          opam pin add --no-action flexdll flexdll
+          opam install --yes flexdll
+          opam install --yes --assume-built ocaml-variants
+          opam exec -- ocamlc -v
 
       - name: Test in prefix
         run: |

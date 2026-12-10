@@ -78,6 +78,7 @@ META
 
 /bytecomp/opcodes.ml
 /bytecomp/opcodes.mli
+/bytecomp/byterntm.ml
 
 /debugger/debugger_lexer.ml
 /debugger/debugger_parser.ml
@@ -177,9 +178,7 @@ META
 /runtime/domain_state64.inc
 
 /stdlib/camlheader
-/stdlib/target_camlheader
-/stdlib/camlheader[di]
-/stdlib/target_camlheader[di]
+/stdlib/target_camlheader*
 /stdlib/camlheader_ur
 /stdlib/labelled-*
 /stdlib/caml
@@ -203,6 +202,7 @@ META
 /testsuite/tools/lexcmm.ml
 /testsuite/tools/parsecmm.ml
 /testsuite/tools/parsecmm.mli
+/testsuite/tools/poisonedruntime
 /testsuite/tools/test_in_prefix
 /testsuite/tools/test_in_prefix.opt
 /testsuite/tools/toolchain.ml
