@@ -64,7 +64,7 @@ jobs:
               }
             }
             core.setOutput('full-matrix', full_matrix);
-            return {os: ['windows-latest'], prefix: ['$PROGRAMFILES\\\\Бактріан🐫'], config_arg: [''], arch: ['x86_64'], opam: ['true'], libdir: libdir, cc: compilers, include: include};
+            return {os: ['windows-latest'], prefix: ['C:\\\\Бактріан🐫'], config_arg: [''], arch: ['x86_64'], opam: ['true'], libdir: libdir, cc: compilers, include: include};
       - name: Determine if the testsuite should be skipped
         id: skip
         uses: actions/github-script@v9
