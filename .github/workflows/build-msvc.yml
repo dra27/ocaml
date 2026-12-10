@@ -274,7 +274,7 @@ jobs:
           mkdir -p "$root/destdir/share/ocaml"
           cp config.cache config.status "$root/destdir/share/ocaml/"
           cp "$script" "$root/destdir/share/ocaml/clone"
-          (cd "$root/destdir" && sh "$script" "$PWD" "${{ matrix.prefix }}/_opam")
+          (cd "$root/destdir" && sh "$script" "${{ matrix.prefix }}/_opam")
           "$root/_opam/bin/ocamlc.exe" -config
           rm -rf "$root${{ matrix.opam != 'true' && '/destdir' || ''}}" "$script"
 
