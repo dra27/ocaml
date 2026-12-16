@@ -1,13 +1,11 @@
-#!/bin/sh
-
+#!/usr/bin/env bash
 #**************************************************************************
 #*                                                                        *
 #*                                 OCaml                                  *
 #*                                                                        *
-#*          Xavier Leroy, projet Cambium, INRIA Paris-Rocquencourt        *
+#*                        David Allsopp, Tarides                          *
 #*                                                                        *
-#*   Copyright 2020 Institut National de Recherche en Informatique et     *
-#*     en Automatique.                                                    *
+#*   Copyright 2022 David Allsopp Ltd.                                    *
 #*                                                                        *
 #*   All rights reserved.  This file is distributed under the terms of    *
 #*   the GNU Lesser General Public License version 2.1, with the          *
@@ -15,11 +13,7 @@
 #*                                                                        *
 #**************************************************************************
 
-# Test the Dune-based build
-
-set -ex
-eval $(opam env)
-export LC_ALL=C
-git clean -q -f -d -x
-./configure
-dune build -j2 @libs
+if git ls-tree HEAD --name-only -r | git check-ignore --stdin --no-index; then
+  echo These files are matched by .gitignore and should not be committed
+  exit 1
+fi
