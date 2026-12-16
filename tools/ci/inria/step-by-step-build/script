@@ -14,9 +14,16 @@
 #*                                                                        *
 #**************************************************************************
 
+# Be verbose and stop on errors
+set -ex
+
 jobs=-j8
 instdir="$HOME/ocaml-tmp-install-$$"
-./configure --prefix "$instdir" --disable-dependency-generation
+
+# Make sure the repository is clean
+git clean -q -f -d -x
+
+tools/ci/run-configure.sh --prefix "$instdir" --disable-dependency-generation
 make $jobs world
 make $jobs opt
 make $jobs opt.opt
